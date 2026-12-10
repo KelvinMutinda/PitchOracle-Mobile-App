@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { View, Text, TextInput, Pressable, Image, StyleSheet, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter } from 'expo-router'
 import {
   useFonts,
   PlusJakartaSans_400Regular,
@@ -14,7 +15,7 @@ const Role_Routes = {
   admin: '/Admin',
   user: '/Home',
 }
-
+const router=useRouter()
 const NAVY = '#0A1C4D'
 const BLUE = '#2563EB'
 
@@ -118,8 +119,8 @@ export default function Login() {
         {/* Pushes the footer to the bottom of the screen */}
         <View style={{ flex: 1 }} />
 
-        <Text style={styles.footer}>
-          New to PitchOracle-AI? <Text style={styles.footerLink}>Create an account</Text>
+        <Text style={styles.footer} onPress={() =>router.push('/Register')}>
+          New to PitchOracle-AI? <Text style={styles.footerLink} >Create an account</Text>
         </Text>
       </View>
     </View>

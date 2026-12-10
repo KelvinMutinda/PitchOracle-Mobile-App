@@ -11,7 +11,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans'
 
 const Role_Routes = {
-  admin: '/admin',
+  admin: '/Admin',
   user: '/Home',
 }
 
@@ -31,7 +31,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
 
   const handleSignIn = () => {
-    // TODO: call your login API, then route by role using Role_Routes
+    
     console.log('Sign in', email)
   }
 
@@ -40,7 +40,7 @@ export default function Login() {
   return (
     <View style={styles.screen}>
       <View style={styles.content}>
-        {/* Header: logo + name on the left, badge on the right */}
+       
         <View style={styles.headerRow}>
           <View style={styles.brand}>
             <Image
@@ -65,7 +65,7 @@ export default function Login() {
           </Text>
         </View>
 
-        {/* Form card */}
+  
         <View style={styles.card}>
           <Text style={styles.label}>Email</Text>
           <View style={styles.inputWrap}>

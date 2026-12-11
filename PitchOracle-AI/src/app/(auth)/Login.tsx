@@ -15,11 +15,12 @@ const Role_Routes = {
   admin: '/Admin',
   user: '/Home',
 }
-const router=useRouter()
+
 const NAVY = '#0A1C4D'
 const BLUE = '#2563EB'
 
 export default function Login() {
+  const router=useRouter()
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -119,8 +120,8 @@ export default function Login() {
         {/* Pushes the footer to the bottom of the screen */}
         <View style={{ flex: 1 }} />
 
-        <Text style={styles.footer} onPress={() =>router.push('/Register')}>
-          New to PitchOracle-AI? <Text style={styles.footerLink} >Create an account</Text>
+        <Text style={styles.footer} >
+          New to PitchOracle-AI? <Text style={styles.footerLink}  onPress={() =>router.push('/Register')}>Create an account</Text>
         </Text>
       </View>
     </View>

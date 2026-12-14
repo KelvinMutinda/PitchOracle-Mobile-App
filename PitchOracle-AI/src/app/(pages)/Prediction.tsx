@@ -1,3 +1,5 @@
+// src/app/(admin)/PostPrediction.tsx  (keep it wherever it lives now; both imports are two levels up)
+
 import React, { useState } from 'react'
 import { View, Text, Pressable, TextInput, StyleSheet, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -5,6 +7,7 @@ import { useRouter } from 'expo-router'
 import * as DocumentPicker from 'expo-document-picker'
 import * as XLSX from 'xlsx'
 import { Screen, Card, Field, Button, C, F, useAppFonts } from '../../lib/ui'
+import { api } from '../../lib/api'
 
 /* ---------- form model ---------- */
 
@@ -83,20 +86,57 @@ const parseRows = (rows: Record<string, unknown>[]): Form[] => {
   return out
 }
 
-// TODO: point this at your API. Without EXPO_PUBLIC_API_URL it only logs to the console.
-const API_URL = process.env.EXPO_PUBLIC_API_URL
-async function send(payload: object) {
-  if (!API_URL) {
-    console.log('POST /predictions', payload)
-    return
+/* ---------- talking to the backend ---------- */
+
+// Turns the form into the shape of the backend's Match type.
+// Probabilities go as 0 to 1 (52 becomes 0.52), the same way the web app reads them.
+const buildMatch = (
+  g: Form, published: boolean, homeMissing: string[] = [], awayMissing: string[] = []
+) => {
+  // Date + time are read as Kenya time (UTC+3) and sent as an ISO timestamp.
+  const kickoff = new Date(`${g.date}T${g.time}:00+03:00`)
+  if (isNaN(kickoff.getTime())) throw new Error('Invalid date or time.')
+
+  const probs = [num(g.probH), num(g.probD), num(g.probA)].map(p => p / 100)
+  const top = probs.indexOf(Math.max(...probs))
+  const outcomes = ['home', 'draw', 'away'] as const
+  const absences = (names: string[]) =>
+    names.map(n => n.trim()).filter(Boolean).map(player => ({ player, status: 'out' as const }))
+
+  return {
+    league: g.league,
+    season: g.season || undefined,
+    kickoff: kickoff.toISOString(),
+    venue: g.venue || undefined,
+    status: 'scheduled',
+    home: {
+      name: g.homeName.trim(),
+      form: g.homeForm || undefined,
+      lineupStrength: g.homeLineup === '' ? undefined : num(g.homeLineup),
+      absences: absences(homeMissing),
+    },
+    away: {
+      name: g.awayName.trim(),
+      form: g.awayForm || undefined,
+      lineupStrength: g.awayLineup === '' ? undefined : num(g.awayLineup),
+      absences: absences(awayMissing),
+    },
+    odds: { home: num(g.oddsH), draw: num(g.oddsD), away: num(g.oddsA) },
+    prediction: {
+      homeWin: probs[0],
+      draw: probs[1],
+      awayWin: probs[2],
+      predictedOutcome: outcomes[top],
+      confidence: probs[top],
+    },
+    modelVersion: g.modelVersion, // ignored by the server if your schema has no such field
+    isPublished: published,
   }
-  const res = await fetch(`${API_URL}/predictions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  if (!res.ok) throw new Error(`Server error ${res.status}`)
 }
+
+// Needs a logged-in admin: api() attaches the saved token automatically.
+const send = (g: Form, published: boolean, homeMissing: string[] = [], awayMissing: string[] = []) =>
+  api('/api/matches', { method: 'POST', body: buildMatch(g, published, homeMissing, awayMissing) })
 
 /* ---------- small components (kept outside the page so inputs keep focus) ---------- */
 
@@ -182,6 +222,7 @@ export default function PostPrediction() {
   const [publishNow, setPublishNow] = useState(true)
   const [games, setGames] = useState<Form[]>([])
   const [uploadMsg, setUploadMsg] = useState('')
+  const [uploadOk, setUploadOk] = useState(false) // turns the upload message green
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -201,6 +242,7 @@ export default function PostPrediction() {
   /* ----- Excel / CSV ----- */
   const downloadTemplate = () => {
     if (Platform.OS !== 'web') {
+      setUploadOk(false)
       setUploadMsg('Template download works on the web version. Columns: ' + TEMPLATE_HEADERS.join(', '))
       return
     }
@@ -216,6 +258,7 @@ export default function PostPrediction() {
 
   const pickFile = async () => {
     setUploadMsg('')
+    setUploadOk(false)
     try {
       const res = await DocumentPicker.getDocumentAsync({ type: SHEET_TYPES, copyToCacheDirectory: true })
       if (res.canceled) return
@@ -235,17 +278,32 @@ export default function PostPrediction() {
     }
   }
 
+  // Sends every game one by one. A bad row no longer stops the rest,
+  // and the rows that failed stay in the list so you can fix the file and retry.
   const importGames = async () => {
-    try {
-      setBusy(true)
-      for (const g of games) await send({ ...g, published: publishNow })
-      setUploadMsg(`${games.length} games ${publishNow ? 'published' : 'saved as drafts'}.`)
-      setGames([])
-    } catch (e) {
-      setUploadMsg(e instanceof Error ? e.message : 'Could not import the games.')
-    } finally {
-      setBusy(false)
+    setBusy(true)
+    setUploadOk(false)
+    let ok = 0
+    const failed: Form[] = []
+    const reasons: string[] = []
+
+    for (const g of games) {
+      try {
+        await send(g, publishNow)
+        ok++
+      } catch (e) {
+        failed.push(g)
+        reasons.push(`${g.homeName} vs ${g.awayName}: ${e instanceof Error ? e.message : 'failed'}`)
+      }
     }
+
+    setGames(failed)
+    setUploadOk(ok > 0)
+    setUploadMsg(
+      `${ok} ${ok === 1 ? 'game' : 'games'} ${publishNow ? 'published' : 'saved as drafts'}.` +
+        (failed.length ? ` ${failed.length} failed. ${reasons.slice(0, 3).join(' | ')}` : '')
+    )
+    setBusy(false)
   }
 
   /* ----- single prediction ----- */
@@ -276,17 +334,13 @@ export default function PostPrediction() {
     setError('')
     try {
       setBusy(true)
-      await send({
-        ...f,
-        homeMissing: homeMissing.map(x => x.trim()).filter(Boolean),
-        awayMissing: awayMissing.map(x => x.trim()).filter(Boolean),
-        published: publishNow,
-      })
+      await send(f, publishNow, homeMissing, awayMissing)
       setNotice(publishNow ? 'Prediction published.' : 'Prediction saved as a draft.')
       setF(EMPTY)
       setHomeMissing([])
       setAwayMissing([])
     } catch (e) {
+      // Shows the server's message, e.g. "Not authorized" if the admin token is missing or expired.
       setError(e instanceof Error ? e.message : 'Could not publish the prediction.')
     } finally {
       setBusy(false)
@@ -317,7 +371,7 @@ export default function PostPrediction() {
           <Text style={s.dropTitle}>Tap to choose an Excel file</Text>
           <Text style={s.dropSub}>.xlsx, .xls or .csv, up to 500 games</Text>
         </Pressable>
-        {uploadMsg ? <Text style={s.info}>{uploadMsg}</Text> : null}
+        {uploadMsg ? <Text style={[s.info, uploadOk && { color: C.green }]}>{uploadMsg}</Text> : null}
         {games.length > 0 && (
           <View style={{ marginTop: 10 }}>
             {games.slice(0, 5).map((g, i) => (

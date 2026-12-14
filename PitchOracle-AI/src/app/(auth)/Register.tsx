@@ -1,3 +1,5 @@
+
+
 import React, { useState } from 'react'
 import {
   View,
@@ -9,6 +11,7 @@ import {
   KeyboardAvoidingView,
   StyleSheet,
   Platform,
+  ActivityIndicator,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -20,6 +23,9 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans'
+
+
+import { api } from '../../lib/api'
 
 const NAVY = '#0A1C4D'
 
@@ -40,9 +46,17 @@ export default function Register() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
 
-  const handleRegister = () => {
+  // Request state
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('') 
+  const [success, setSuccess] = useState('') 
+  const [slow, setSlow] = useState(false)
+
+  const handleRegister = async () => {
+    setSuccess('')
+
+    // Same checks as before, run on the device first so obvious mistakes never hit the server.
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim() || !password) {
       return setError('Please fill in all fields.')
     }
@@ -55,11 +69,41 @@ export default function Register() {
     if (password !== confirm) {
       return setError('Passwords do not match.')
     }
+
     setError('')
-    // TODO: call your register API, then go to Login
-    console.log('Register', { firstName, lastName, email, phone })
+    setLoading(true)
+    const slowTimer = setTimeout(() => setSlow(true), 5000)
+
+    try {
+      // auth: false because a new user has no token yet.
+      await api('/api/auth/register', {
+        method: 'POST',
+        auth: false,
+        body: {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          password,
+        },
+      })
+
+      setSuccess('Account created! Taking you to sign in…')
+      await new Promise((r) => setTimeout(r, 1200))
+
+
+      router.replace({ pathname: '/Login', params: { registered: '1' } } as any)
+    } catch (e) {
+    
+      setError(e instanceof Error ? e.message : 'Could not create your account.')
+    } finally {
+      clearTimeout(slowTimer)
+      setSlow(false)
+      setLoading(false)
+    }
   }
 
+  // Keep below all hooks.
   if (!fontsLoaded) return null
 
   return (
@@ -103,6 +147,7 @@ export default function Register() {
                     placeholderTextColor="#9CA3AF"
                     value={firstName}
                     onChangeText={setFirstName}
+                    editable={!loading}
                   />
                 </View>
               </View>
@@ -115,6 +160,7 @@ export default function Register() {
                     placeholderTextColor="#9CA3AF"
                     value={lastName}
                     onChangeText={setLastName}
+                    editable={!loading}
                   />
                 </View>
               </View>
@@ -132,6 +178,7 @@ export default function Register() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                editable={!loading}
               />
             </View>
 
@@ -145,6 +192,7 @@ export default function Register() {
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
+                editable={!loading}
               />
             </View>
 
@@ -159,8 +207,9 @@ export default function Register() {
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
+                editable={!loading}
               />
-              <Pressable onPress={() => setShowPassword(v => !v)} hitSlop={10}>
+              <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={10}>
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={18}
@@ -180,16 +229,30 @@ export default function Register() {
                 onChangeText={setConfirm}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
+                editable={!loading}
+                returnKeyType="go" // the keyboard's "Go" key submits the form
+                onSubmitEditing={handleRegister}
               />
             </View>
 
+            {/* Messages */}
             {error ? <Text style={styles.error}>{error}</Text> : null}
+            {success ? <Text style={styles.success}>{success}</Text> : null}
+            {loading && slow && !success ? (
+              <Text style={styles.hint}>Waking up the server, this can take up to a minute…</Text>
+            ) : null}
 
+            {/* Submit button: spinner while loading, ignores taps during the request */}
             <Pressable
-              style={({ pressed }) => [styles.button, pressed && { opacity: 0.9 }]}
+              style={({ pressed }) => [styles.button, (pressed || loading) && { opacity: 0.8 }]}
               onPress={handleRegister}
+              disabled={loading}
             >
-              <Text style={styles.buttonText}>Create account</Text>
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.buttonText}>Create account</Text>
+              )}
             </Pressable>
           </View>
 
@@ -207,13 +270,8 @@ export default function Register() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#FAF8F4',
-  },
-  scroll: {
-    flexGrow: 1,
-  },
+  screen: { flex: 1, backgroundColor: '#FAF8F4' },
+  scroll: { flexGrow: 1 },
   content: {
     flex: 1,
     width: '100%',
@@ -223,30 +281,11 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 28,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logo: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    marginRight: 10,
-  },
-  brandName: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    fontSize: 16,
-    color: '#111827',
-  },
-  titleBlock: {
-    marginTop: 40,
-    marginBottom: 20,
-  },
-  title: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
-    fontSize: 26,
-    color: '#0B1220',
-  },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  logo: { width: 32, height: 32, borderRadius: 8, marginRight: 10 },
+  brandName: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 16, color: '#111827' },
+  titleBlock: { marginTop: 40, marginBottom: 20 },
+  title: { fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 26, color: '#0B1220' },
   subtitle: {
     fontFamily: 'PlusJakartaSans_400Regular',
     fontSize: 14,
@@ -266,22 +305,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  row: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  half: {
-    flex: 1,
-  },
-  label: {
-    fontFamily: 'PlusJakartaSans_600SemiBold',
-    fontSize: 12,
-    color: '#374151',
-    marginBottom: 6,
-  },
-  gap: {
-    marginTop: 14,
-  },
+  row: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1 },
+  label: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 12, color: '#374151', marginBottom: 6 },
+  gap: { marginTop: 14 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -301,12 +328,9 @@ const styles = StyleSheet.create({
     color: '#111827',
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
   },
-  error: {
-    fontFamily: 'PlusJakartaSans_500Medium',
-    fontSize: 12,
-    color: '#DC2626',
-    marginTop: 12,
-  },
+  error: { fontFamily: 'PlusJakartaSans_500Medium', fontSize: 12, color: '#DC2626', marginTop: 12 },
+  success: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 12, color: '#047857', marginTop: 12 },
+  hint: { fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: '#6B7280', marginTop: 8 },
   button: {
     height: 48,
     borderRadius: 12,
@@ -315,11 +339,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 18,
   },
-  buttonText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
+  buttonText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 14, color: '#FFFFFF' },
   footer: {
     textAlign: 'center',
     fontFamily: 'PlusJakartaSans_400Regular',
@@ -327,8 +347,5 @@ const styles = StyleSheet.create({
     color: '#374151',
     marginTop: 24,
   },
-  footerLink: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: NAVY,
-  },
+  footerLink: { fontFamily: 'PlusJakartaSans_700Bold', color: NAVY },
 })

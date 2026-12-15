@@ -1,28 +1,26 @@
 {
   "expo": {
-    "name": "PitchOracle-AI",
-    "slug": "PitchOracle-AI",
+    "name": "Pitch Oracle",
+    "slug": "pitch-oracle",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/PitchOracle.png",
     "scheme": "pitchoracleai",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/PitchOracle.png"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/PitchOracle.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.kelvinmutindasteam.PitchOracleAI"
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/PitchOracle.png"
     },
     "plugins": [
       "expo-router",
@@ -30,8 +28,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/PitchOracle.png",
+          "imageWidth": 200
         }
       ],
       "expo-font",
@@ -48,7 +46,7 @@
         }
       },
       "eas": {
-        "projectId": "c1cce2d4-35c2-451a-b47c-94c278e59605"
+        "projectId": "c1cce2d4-35c2-451a-b47c-94c278e59685"
       }
     }
   }

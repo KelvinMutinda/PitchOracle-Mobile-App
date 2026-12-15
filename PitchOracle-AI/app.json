@@ -2,6 +2,7 @@
   "expo": {
     "name": "Pitch Oracle",
     "slug": "pitch-oracle",
+    "owner": "kelvinmutindas-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/PitchOracle.png",

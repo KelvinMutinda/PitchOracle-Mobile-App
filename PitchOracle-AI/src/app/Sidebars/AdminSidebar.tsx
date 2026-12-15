@@ -27,6 +27,7 @@ export default function AdminSidebar({ onNavigate }: { onNavigate?: () => void }
       <NavItem label="Post prediction" icon="add-circle-outline" route="/prediction" onNavigate={onNavigate} />
       <NavItem label="Results" icon="stats-chart-outline" route="/Results" onNavigate={onNavigate} />
       <NavItem label="Home" icon="home-outline" route="/Home" onNavigate={onNavigate} />
+      <NavItem label="Anlytics AI" icon="add-circle-outline" route="/PitchOracle" onNavigate={onNavigate}/>
     </SidebarShell>
   )
 }

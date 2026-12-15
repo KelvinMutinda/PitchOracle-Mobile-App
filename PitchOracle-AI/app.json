@@ -8,6 +8,12 @@
     "icon": "./assets/PitchOracle.png",
     "scheme": "pitchoracleai",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c1cce2d4-35c2-451a-b47c-94c278e59605"
+    },
     "ios": {
       "icon": "./assets/PitchOracle.png"
     },
@@ -28,9 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/PitchOracle.png",
-          "imageWidth": 200
+          "backgroundColor": "#208AEF"
         }
       ],
       "expo-font",

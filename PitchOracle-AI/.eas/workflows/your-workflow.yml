@@ -1,13 +1,14 @@
-name: Android Development Build
+name: Android Preview Auto Update
 
 on:
   push:
     branches: ['main']
 
 jobs:
-  build_android:
-    name: Build Android Dev APK
-    type: build
+  update_android:
+    name: Publish Android Update
+    type: update
     params:
-      platform: android
-      profile: development
+      channel: preview
+
+      
